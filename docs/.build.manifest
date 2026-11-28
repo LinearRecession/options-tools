@@ -25,6 +25,7 @@ packages/$sdk/dev_compiler/ddc/ddc_module_loader.js
 packages/$sdk/dev_compiler/web/dart_stack_trace_mapper.js
 packages/_fe_analyzer_shared/src/parser/parser.md
 packages/analyzer/fix_data.yaml
+packages/analyzer/src/dart/analysis/single_file_byte_store.md
 packages/analyzer/src/summary/format.fbs
 packages/analyzer/src/wolf/README.md
 packages/build_runner/src/commands/serve/live_reload_client.js
@@ -41,10 +42,17 @@ packages/test/src/runner/browser/static/host.css
 packages/test/src/runner/browser/static/host.dart.js
 packages/test/src/runner/browser/static/index.html
 packages/test/src/runner/browser/static/run_wasm_chrome.js
+packages/timezone/data/latest.tzf
+packages/timezone/data/latest_10y.tzf
+packages/timezone/data/latest_all.tzf
 packages/vm_service/DEPENDENCIES.md
 packages/vm_service/src/DEPENDENCIES.md
 packages/vm_service/src/README.md
 packages/web/fix_data.yaml
+polymarket.css
+polymarket.dart.js
+polymarket.html
+polymarket.js
 strategy_registry.js
 styles.css
 test_cors.html

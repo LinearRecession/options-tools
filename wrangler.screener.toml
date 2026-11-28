@@ -1,0 +1,9 @@
+name = "polymarket-screener-proxy"
+main = "worker/screener.js"
+compatibility_date = "2024-01-01"
+
+[vars]
+# Comma-separated origin allowlist (supports exact origins and wildcards such as
+# http://localhost:*, http://127.0.0.1:*, and https://*.github.io).
+# Restrict this to your exact GitHub Pages origin before production deployment.
+ALLOWED_ORIGINS = "http://localhost:*,http://127.0.0.1:*,https://*.github.io"

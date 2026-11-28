@@ -1,0 +1,18 @@
+services:
+  screener-web:
+    build:
+      context: .
+      target: web
+    ports:
+      - "8080:8080"
+    environment:
+      - PORT=8080
+      - ALLOWED_ORIGINS=http://localhost:*,http://127.0.0.1:*,https://*.github.io
+    restart: unless-stopped
+
+  screener-cli:
+    build:
+      context: .
+      target: cli
+    profiles:
+      - cli

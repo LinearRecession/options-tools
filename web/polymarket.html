@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Deribit × Polymarket Screener (V1 — Read-Only)</title>
+  <link rel="icon" type="image/jpg" href="favicon.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="polymarket.css">
+</head>
+
+<body>
+  <!-- Header -->
+  <header class="pm-header">
+    <div class="pm-container pm-header-inner">
+      <div class="pm-brand">
+        <a href="index.html" class="pm-back-link" title="Back to Options Tools">
+          <span aria-hidden="true">&larr;</span> Options Lab
+        </a>
+        <div class="pm-title-group">
+          <h1 class="pm-title">Deribit × Polymarket Screener <span class="pm-badge-version">V1 — Read-Only</span></h1>
+        </div>
+      </div>
+      <div class="pm-header-status">
+        <span id="scan-status-pill" class="pm-status-pill pm-status-idle">Initializing…</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Research Disclaimer Banner -->
+  <section class="pm-disclaimer" role="note" aria-label="Research disclaimer">
+    <div class="pm-container pm-disclaimer-inner">
+      <span class="pm-disclaimer-tag">DISCLAIMER</span>
+      <p>
+        Read-only quantitative research tool. Risk-neutral option-implied probabilities are not physical probabilities;
+        touch probabilities use a reflection heuristic; discrepancies are not guaranteed arbitrage.
+      </p>
+    </div>
+  </section>
+
+  <!-- Main Workspace -->
+  <main class="pm-container pm-main">
+    <!-- Controls Bar -->
+    <section class="pm-controls-card" aria-label="Scan configuration and filters">
+      <div class="pm-controls-grid">
+        <!-- Assets -->
+        <div class="pm-control-group">
+          <span class="pm-label">Assets</span>
+          <div class="pm-checkbox-row">
+            <label class="pm-checkbox-pill">
+              <input type="checkbox" id="asset-btc" value="btc" checked>
+              <span>BTC</span>
+            </label>
+            <label class="pm-checkbox-pill">
+              <input type="checkbox" id="asset-eth" value="eth" checked>
+              <span>ETH</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Contract Type Filter -->
+        <div class="pm-control-group">
+          <label for="contract-type-filter" class="pm-label">Contract Type</label>
+          <select id="contract-type-filter" class="pm-input">
+            <option value="ALL">ALL</option>
+            <option value="expiryAbove">expiryAbove</option>
+            <option value="expiryBelow">expiryBelow</option>
+            <option value="touchUp">touchUp</option>
+            <option value="touchDown">touchDown</option>
+          </select>
+        </div>
+
+        <!-- Max DTE -->
+        <div class="pm-control-group">
+          <label for="max-dte-input" class="pm-label">Max DTE (days)</label>
+          <input type="number" id="max-dte-input" class="pm-input pm-mono" value="21" min="1" max="365" step="1">
+        </div>
+
+        <!-- Min Buffered Gap % -->
+        <div class="pm-control-group">
+          <label for="min-gap-input" class="pm-label">Min Buffered Gap (%)</label>
+          <input type="number" id="min-gap-input" class="pm-input pm-mono" value="5.0" min="0" max="100" step="0.5">
+        </div>
+
+        <!-- Target Shares -->
+        <div class="pm-control-group">
+          <label for="target-shares-input" class="pm-label">Target Shares</label>
+          <input type="number" id="target-shares-input" class="pm-input pm-mono" value="100" min="1" step="10">
+        </div>
+
+        <!-- Optional Proxy Base URL -->
+        <div class="pm-control-group pm-control-proxy">
+          <label for="proxy-url-input" class="pm-label">Proxy Base URL (optional)</label>
+          <input type="url" id="proxy-url-input" class="pm-input pm-mono"
+            placeholder="https://worker.example.workers.dev (blank = direct)">
+        </div>
+      </div>
+
+      <div class="pm-actions-bar">
+        <div class="pm-actions-left">
+          <button type="button" id="refresh-btn" class="pm-btn pm-btn-primary">
+            Refresh Scan
+          </button>
+          <label class="pm-toggle-label" for="auto-refresh-toggle">
+            <input type="checkbox" id="auto-refresh-toggle">
+            <span class="pm-toggle-track" aria-hidden="true"></span>
+            <span>Auto-Refresh (30s)</span>
+          </label>
+          <span id="auto-refresh-hint" class="pm-muted-text"></span>
+        </div>
+        <div class="pm-actions-right">
+          <input type="search" id="search-filter-input" class="pm-input pm-search-input"
+            placeholder="Filter question / strike / flag…">
+          <button type="button" id="export-json-btn" class="pm-btn pm-btn-secondary" disabled>
+            Export JSON
+          </button>
+          <button type="button" id="export-csv-btn" class="pm-btn pm-btn-secondary" disabled>
+            Export CSV
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Error / Scan Diagnostics Banner -->
+    <section id="error-banner" class="pm-alert pm-alert-error pm-hidden" role="alert"></section>
+    <section id="diagnostics-banner" class="pm-alert pm-alert-warn pm-hidden" role="status"></section>
+
+    <!-- Summary KPI Cards -->
+    <section class="pm-kpi-grid" aria-label="Scan summary metrics">
+      <article class="pm-kpi-card">
+        <span class="pm-kpi-label">Total Contracts</span>
+        <span id="kpi-total-contracts" class="pm-kpi-value pm-mono">—</span>
+      </article>
+      <article class="pm-kpi-card pm-kpi-signal">
+        <span class="pm-kpi-label">Research Signals</span>
+        <span id="kpi-research-signals" class="pm-kpi-value pm-mono">—</span>
+      </article>
+      <article class="pm-kpi-card pm-kpi-warn">
+        <span class="pm-kpi-label">Stale / Insufficient</span>
+        <span id="kpi-stale-insufficient" class="pm-kpi-value pm-mono">—</span>
+      </article>
+      <article class="pm-kpi-card pm-kpi-muted">
+        <span class="pm-kpi-label">Rejected / Unsupported</span>
+        <span id="kpi-rejected-unsupported" class="pm-kpi-value pm-mono">—</span>
+      </article>
+      <article class="pm-kpi-card">
+        <span class="pm-kpi-label">Last Scan UTC</span>
+        <span id="kpi-last-scan" class="pm-kpi-value pm-kpi-time pm-mono">—</span>
+      </article>
+    </section>
+
+    <!-- View Tabs -->
+    <div class="pm-tabs-bar" role="tablist" aria-label="Screener views">
+      <button type="button" id="tab-signals" class="pm-tab pm-tab-active" role="tab" aria-selected="true"
+        data-tab="signals">
+        Research Signals <span id="tab-signals-count" class="pm-tab-count pm-mono">0</span>
+      </button>
+      <button type="button" id="tab-all" class="pm-tab" role="tab" aria-selected="false" data-tab="all">
+        All Matched Contracts <span id="tab-all-count" class="pm-tab-count pm-mono">0</span>
+      </button>
+    </div>
+
+    <!-- Research Signals Table -->
+    <section id="signals-section" class="pm-table-card" role="tabpanel" aria-labelledby="tab-signals">
+      <div class="pm-table-scroll">
+        <table class="pm-table" id="signals-table">
+          <thead>
+            <tr>
+              <th data-sort="asset">Asset</th>
+              <th data-sort="type">Type</th>
+              <th data-sort="strike" class="pm-num">Strike</th>
+              <th data-sort="expiryUtc">UTC Expiry</th>
+              <th data-sort="remainingHours" class="pm-num">Rem. Hours</th>
+              <th data-sort="probYes" class="pm-num">Deribit Prob (Yes)</th>
+              <th class="pm-num">YES Bid / Ask</th>
+              <th class="pm-num">NO Bid / Ask</th>
+              <th data-sort="bestBufferedGap" class="pm-num">Best Buffered Gap &amp; Side</th>
+              <th data-sort="liquidity" class="pm-num">Liquidity (Shares)</th>
+              <th data-sort="model">Model</th>
+              <th data-sort="dataAge" class="pm-num">Data Age</th>
+              <th data-sort="status">Status</th>
+            </tr>
+          </thead>
+          <tbody id="signals-tbody">
+            <tr class="pm-empty-row">
+              <td colspan="13">Run a scan to display research signals.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- All Matched Contracts Table -->
+    <section id="all-contracts-section" class="pm-table-card pm-hidden" role="tabpanel" aria-labelledby="tab-all">
+      <div class="pm-table-scroll">
+        <table class="pm-table" id="all-contracts-table">
+          <thead>
+            <tr>
+              <th data-sort="asset">Asset</th>
+              <th data-sort="type">Type</th>
+              <th data-sort="strike" class="pm-num">Strike</th>
+              <th data-sort="expiryUtc">UTC Expiry</th>
+              <th data-sort="remainingHours" class="pm-num">Rem. Hours</th>
+              <th data-sort="probYes" class="pm-num">Deribit Prob (Yes)</th>
+              <th class="pm-num">YES Bid / Ask</th>
+              <th class="pm-num">NO Bid / Ask</th>
+              <th data-sort="bestBufferedGap" class="pm-num">Best Buffered Gap &amp; Side</th>
+              <th data-sort="liquidity" class="pm-num">Liquidity (Shares)</th>
+              <th data-sort="model">Model</th>
+              <th data-sort="dataAge" class="pm-num">Data Age</th>
+              <th data-sort="status">Status</th>
+            </tr>
+          </thead>
+          <tbody id="all-contracts-tbody">
+            <tr class="pm-empty-row">
+              <td colspan="13">Run a scan to display matched contracts.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Rejected / Unsupported Markets Diagnostics (Collapsible) -->
+    <details id="rejected-details" class="pm-details-card">
+      <summary class="pm-details-summary">
+        <span>Rejected / Unsupported Markets Diagnostics</span>
+        <span id="rejected-count-badge" class="pm-tab-count pm-mono">0</span>
+      </summary>
+      <div class="pm-details-body">
+        <div class="pm-table-scroll">
+          <table class="pm-table pm-table-compact" id="rejected-table">
+            <thead>
+              <tr>
+                <th>Market ID</th>
+                <th>Question / Slug</th>
+                <th>Rejection Reason</th>
+                <th>Quality Flags</th>
+              </tr>
+            </thead>
+            <tbody id="rejected-tbody">
+              <tr class="pm-empty-row">
+                <td colspan="4">No rejected markets recorded.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </details>
+  </main>
+
+  <!-- Row Detail Slide-Over Drawer -->
+  <div id="detail-backdrop" class="pm-drawer-backdrop pm-hidden" aria-hidden="true"></div>
+  <aside id="detail-drawer" class="pm-drawer pm-hidden" role="dialog" aria-modal="true"
+    aria-labelledby="drawer-title">
+    <div class="pm-drawer-header">
+      <div>
+        <span id="drawer-subtitle" class="pm-drawer-subtitle pm-mono"></span>
+        <h2 id="drawer-title" class="pm-drawer-title">Contract Details</h2>
+      </div>
+      <button type="button" id="drawer-close-btn" class="pm-icon-btn" aria-label="Close detail panel">
+        &times;
+      </button>
+    </div>
+    <div id="drawer-body" class="pm-drawer-body"></div>
+  </aside>
+
+  <script src="polymarket.js"></script>
+  <script defer src="polymarket.dart.js"></script>
+</body>
+
+</html>
